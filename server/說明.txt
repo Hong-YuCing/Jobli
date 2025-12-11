@@ -1,0 +1,14 @@
+在您第一次運行系統前，請完成以下所有設定步驟。
+
+步驟 1：安裝 Python 依賴套件
+請打開您的終端機（命令提示字元），執行以下指令來安裝所有必要的 Python 函式庫：
+
+pip install -r requirements.txt
+
+步驟 2：訓練並產生模型
+請確認 cleaned_data.csv 檔案已放在此資料夾中，然後執行：
+
+python train_model.py
+
+步驟 3：啟動系統
+先啟動 app.py（5001），再啟動 chat_server.py（5000），最後開啟前端。

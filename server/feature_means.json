@@ -1,0 +1,22 @@
+{
+    "fulfillment_severity": 3.6,
+    "fulfillment_effect": 4.6,
+    "organization_severity": 3.8,
+    "organization_effect": 6.4,
+    "relationship_severity": 4.6,
+    "relationship_effect": 6.3,
+    "environment_severity": 3.5,
+    "environment_effect": 5.5,
+    "salary_severity": 4.1,
+    "salary_effect": 7.2,
+    "workload_severity": 3.5,
+    "workload_effect": 7.9,
+    "support_severity": 3.7,
+    "support_effect": 7.0,
+    "development_severity": 4.7,
+    "development_effect": 7.0,
+    "WLB_severity": 3.3,
+    "WLB_effect": 9.1,
+    "economic_severity": 4.9,
+    "economic_effect": 7.3
+}

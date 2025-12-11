@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 職缺助理 (v8 測試)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', 'Noto Sans TC', sans-serif; }
+        .chat-bubble { max-width: 75%; padding: 12px 16px; border-radius: 20px; word-wrap: break-word; }
+        .user-bubble { background-color: #3B82F6; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .bot-bubble { background-color: #E5E7EB; color: #1F2937; align-self: flex-start; border-bottom-left-radius: 4px; }
+        .bot-bubble pre { background-color: #1F2937; color: #E5E7EB; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 14px; }
+        .loading-bubble { align-self: flex-start; padding: 12px 16px; }
+        .dot-flashing { position: relative; width: 10px; height: 10px; border-radius: 5px; background-color: #9CA3AF; color: #9CA3AF; animation: dotFlashing 1s infinite linear alternate; animation-delay: .5s; }
+        .dot-flashing::before, .dot-flashing::after { content: ''; display: inline-block; position: absolute; top: 0; }
+        .dot-flashing::before { left: -15px; width: 10px; height: 10px; border-radius: 5px; background-color: #9CA3AF; color: #9CA3AF; animation: dotFlashing 1s infinite alternate; animation-delay: 0s; }
+        .dot-flashing::after { left: 15px; width: 10px; height: 10px; border-radius: 5px; background-color: #9CA3AF; color: #9CA3AF; animation: dotFlashing 1s infinite alternate; animation-delay: 1s; }
+        @keyframes dotFlashing { 0% { background-color: #9CA3AF; } 50%, 100% { background-color: #E5E7EB; } }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="w-full max-w-lg bg-white rounded-lg shadow-xl flex flex-col" style="height: 700px;">
+        <div class="bg-blue-600 text-white p-4 rounded-t-lg flex items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 mr-3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-7.5 0v-1.5m7.5 0v-1.5m-7.5 0v-1.5m7.5 0v-1.5m-7.5 0v-1.5m7.5 0v-1.5M12 6.75v10.5" />
+            </svg>
+            <h1 class="text-xl font-semibold">AI 職缺助理 (v8 Stateful)</h1>
+        </div>
+
+        <div id="chat-window" class="flex-1 p-4 space-y-4 overflow-y-auto flex flex-col">
+            <div class="chat-bubble bot-bubble">
+                您好！請問您想找什麼樣的工作？(例如：地點、職務、薪資)
+            </div>
+        </div>
+
+        <form id="chat-form" class="p-4 border-t border-gray-200 bg-gray-50 rounded-b-lg">
+            <div class="flex items-center space-x-3">
+                <input
+                    type="text"
+                    id="message-input"
+                    placeholder="請輸入您的需求..."
+                    class="flex-1 px-4 py-3 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    autocomplete="off"
+                >
+                <button
+                    type="submit"
+                    class="bg-blue-600 text-white rounded-full p-3 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-400"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
+                    </svg>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const chatWindow = document.getElementById('chat-window');
+        const chatForm = document.getElementById('chat-form');
+        const messageInput = document.getElementById('message-input');
+        const submitButton = chatForm.querySelector('button');
+        const API_URL = 'http://127.0.0.1:5002/analyze_job_query';
+
+        // --- 🚀 【核心升級 v8】: 
+        //      建立一個變數來儲存「對話上下文」
+        // ---
+        let currentContext = {};
+
+        chatForm.addEventListener('submit', handleSubmit);
+
+        function handleSubmit(e) {
+            e.preventDefault();
+            const message = messageInput.value.trim();
+            if (message === '') return;
+
+            addUserMessage(message);
+            messageInput.value = '';
+            submitButton.disabled = true;
+            const loadingBubble = showLoadingIndicator();
+
+            // --- 🚀 【核心升級 v8】: 
+            //      將「新訊息(query)」和「舊上下文(context)」一起發送
+            // ---
+            fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ 
+                    query: message,
+                    context: currentContext // <-- 將上一輪的 analysis 傳回去
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                loadingBubble.remove();
+                
+                // --- 🚀 【核心升級 v8】: 
+                //      無論狀態為何，都儲存最新的 analysis 作為下一輪的 context
+                // ---
+                if (data.current_analysis) {
+                    currentContext = data.current_analysis;
+                    console.log("Context 更新為:", currentContext);
+                }
+
+                if (data.status === 'incomplete') {
+                    // 情況 A：資訊不足，顯示 AI 的提問
+                    addBotMessage(data.clarification_question);
+                } else if (data.status === 'complete') {
+                    // 情況 B：資訊完整，顯示最終的 104 API JSON
+                    addBotMessage('好的！已為您分析完成，這是 104 API 需要的搜尋參數：');
+                    const jsonString = JSON.stringify(data.search_params, null, 2);
+                    addBotMessageAsCode(jsonString);
+                    
+                    // (可選) 搜尋完成後，清空 context，準備下一次新搜尋
+                    // currentContext = {};
+                    
+                } else if (data.error) {
+                    addBotMessage(`抱歉，伺服器發生錯誤： ${data.error}`);
+                }
+            })
+            .catch(error => {
+                loadingBubble.remove();
+                console.error('Fetch 錯誤:', error);
+                let errorMsg = '❌ **連線失敗！** <br><br>請確認您的 Python 伺服器 (`職缺確認.py`) 正在 5002 埠號上執行，並且沒有防火牆阻擋。';
+                addBotMessage(errorMsg, true);
+            })
+            .finally(() => {
+                submitButton.disabled = false;
+                messageInput.focus();
+            });
+        }
+
+        // --- (
+        //      下方的輔助函式 (addUserMessage, addBotMessage, etc.) 
+        //      與 v7 完全相同，此處省略
+        // ) ---
+
+        function addUserMessage(message) {
+            const bubble = document.createElement('div');
+            bubble.className = 'chat-bubble user-bubble';
+            bubble.textContent = message;
+            chatWindow.appendChild(bubble);
+            scrollToBottom();
+        }
+
+        function addBotMessage(message, isHTML = false) {
+            const bubble = document.createElement('div');
+            bubble.className = 'chat-bubble bot-bubble';
+            if (isHTML) {
+                bubble.innerHTML = message;
+            } else {
+                bubble.textContent = message;
+            }
+            chatWindow.appendChild(bubble);
+            scrollToBottom();
+        }
+
+        function addBotMessageAsCode(codeString) {
+            const bubble = document.createElement('div');
+            bubble.className = 'chat-bubble bot-bubble';
+            bubble.innerHTML = `<pre><code>${escapeHTML(codeString)}</code></pre>`;
+            chatWindow.appendChild(bubble);
+            scrollToBottom();
+        }
+
+        function showLoadingIndicator() {
+            const bubble = document.createElement('div');
+            bubble.className = 'chat-bubble bot-bubble loading-bubble';
+            bubble.innerHTML = '<div class="dot-flashing"></div>';
+            chatWindow.appendChild(bubble);
+            scrollToBottom();
+            return bubble;
+        }
+
+        function scrollToBottom() {
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>

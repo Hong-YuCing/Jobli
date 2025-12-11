@@ -1,0 +1,12 @@
+測試場使用方法
+
+1. 
+high/middle/low 三個json放到public
+
+2.替換掉 ChatPage.vue
+
+3. 視狀況替換 180 行與 183 行的檔案名稱
+
+high.json
+middle.json
+low.json

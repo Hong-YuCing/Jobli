@@ -1,0 +1,14 @@
+{
+  "fulfillment_severity": 6, "fulfillment_effect": 5,
+  "organization_severity": 5, "organization_effect": 5,
+  "relationship_severity": 7, "relationship_effect": 6,
+  "environment_severity": 4, "environment_effect": 3,
+  "salary_severity": 7, "salary_effect": 8,
+  "workload_severity": 6, "workload_effect": 6,
+  "support_severity": 5, "support_effect": 5,
+  "development_severity": 4, "development_effect": 4,
+  "WLB_severity": 6, "WLB_effect": 7,
+  "economic_severity": 2, "economic_effect": 1,
+  "predicted_turnover_score": 5.8,
+  "predicted_risk_group": "Medium_Risk"
+}
